@@ -1,0 +1,576 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Chatify - Chat</title>
+    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        .chat-container {
+            display: flex;
+            flex-direction: column;
+            height: 100vh;
+            background: var(--bg-dark);
+            max-width: 100%;
+            margin: 0;
+            padding: 0;
+            overflow: hidden;
+        }
+
+        /* Chat Header */
+        .chat-header {
+            background: var(--bg-card);
+            border-bottom: 1px solid var(--border);
+            padding: 15px 20px;
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            flex-shrink: 0;
+        }
+
+        .back-btn {
+            background: transparent;
+            border: none;
+            color: var(--text);
+            font-size: 1.2rem;
+            cursor: pointer;
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .back-btn:hover {
+            background: var(--bg-darker);
+        }
+
+        .chat-user-info {
+            flex: 1;
+        }
+
+        .chat-user-name {
+            color: var(--primary);
+            font-size: 1.2rem;
+            font-weight: bold;
+        }
+
+        .chat-user-id {
+            color: var(--text-muted);
+            font-size: 0.85rem;
+            font-family: monospace;
+        }
+
+        /* Messages Section */
+        .messages-section {
+            flex: 1;
+            overflow-y: auto;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            background: var(--bg-dark);
+        }
+
+        .message {
+            display: flex;
+            gap: 10px;
+            max-width: 80%;
+            animation: fadeIn 0.3s;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .message.own-message {
+            align-self: flex-end;
+            flex-direction: row-reverse;
+        }
+
+        .message-avatar {
+            width: 35px;
+            height: 35px;
+            background: rgba(0,255,0,0.1);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: var(--primary);
+            border: 1px solid var(--border);
+            flex-shrink: 0;
+        }
+
+        .message-content {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 12px;
+            position: relative;
+            word-break: break-word;
+        }
+
+        .own-message .message-content {
+            background: rgba(0,255,0,0.1);
+            border-color: var(--primary);
+        }
+
+        .message-text {
+            color: var(--text);
+            margin-bottom: 5px;
+        }
+
+        .message-media {
+            margin-top: 8px;
+            max-width: 250px;
+            border-radius: 8px;
+            cursor: pointer;
+        }
+
+        .message-media img,
+        .message-media video {
+            max-width: 100%;
+            border-radius: 8px;
+        }
+
+        .file-attachment {
+            background: var(--bg-darker);
+            border-radius: 8px;
+            padding: 10px;
+            margin-top: 5px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            color: var(--primary);
+            text-decoration: none;
+            transition: var(--transition);
+        }
+
+        .file-attachment:hover {
+            background: rgba(0,255,0,0.1);
+        }
+
+        .message-time {
+            color: var(--text-dim);
+            font-size: 0.7rem;
+            margin-top: 5px;
+            text-align: right;
+        }
+
+        /* Message Input Section */
+        .message-input-section {
+            background: var(--bg-card);
+            border-top: 1px solid var(--border);
+            padding: 15px;
+            display: flex;
+            gap: 10px;
+            align-items: center;
+            flex-shrink: 0;
+        }
+
+        .message-input {
+            flex: 1;
+            background: var(--bg-darker);
+            border: 1px solid var(--border);
+            border-radius: 25px;
+            padding: 12px 20px;
+            color: var(--text);
+            font-size: 0.95rem;
+        }
+
+        .message-input:focus {
+            outline: none;
+            border-color: var(--primary);
+        }
+
+        .attach-btn, .send-btn {
+            width: 45px;
+            height: 45px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: var(--transition);
+        }
+
+        .attach-btn {
+            background: var(--bg-darker);
+            border: 1px solid var(--border);
+            color: var(--text);
+        }
+
+        .send-btn {
+            background: var(--primary);
+            color: black;
+            border: none;
+        }
+
+        .attach-btn:hover, .send-btn:hover {
+            transform: scale(1.1);
+        }
+
+        .attach-btn:hover {
+            border-color: var(--primary);
+        }
+
+        .send-btn:hover {
+            box-shadow: 0 5px 15px var(--primary-glow);
+        }
+
+        /* File Attachment Modal */
+        .file-modal {
+            display: none;
+            position: fixed;
+            bottom: 80px;
+            right: 20px;
+            background: var(--bg-card);
+            border: 2px solid var(--primary);
+            border-radius: 12px;
+            padding: 15px;
+            width: 250px;
+            z-index: 100;
+            box-shadow: 0 5px 20px rgba(0, 0, 0, 0.5);
+        }
+
+        .file-option {
+            padding: 12px;
+            border-bottom: 1px solid var(--border);
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            transition: var(--transition);
+        }
+
+        .file-option:last-child {
+            border-bottom: none;
+        }
+
+        .file-option:hover {
+            background: rgba(0,255,0,0.1);
+            padding-left: 20px;
+        }
+
+        .file-option i {
+            color: var(--primary);
+            width: 20px;
+        }
+
+        .notification {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            padding: 12px 20px;
+            border-radius: 8px;
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-left: 4px solid var(--primary);
+            color: var(--text);
+            animation: slideIn 0.3s ease;
+            z-index: 1000;
+            max-width: 350px;
+            box-shadow: 0 5px 20px rgba(0, 0, 0, 0.5);
+        }
+
+        @keyframes slideIn {
+            from {
+                transform: translateX(100%);
+                opacity: 0;
+            }
+            to {
+                transform: translateX(0);
+                opacity: 1;
+            }
+        }
+
+        .notification-success { border-left-color: var(--success); }
+        .notification-error { border-left-color: var(--error); }
+    </style>
+</head>
+<body>
+    <div class="chat-container">
+        <!-- Chat Header -->
+        <div class="chat-header">
+            <button class="back-btn" onclick="window.location.href='home.html'">
+                <i class="fas fa-arrow-left"></i>
+            </button>
+            <div class="chat-user-info">
+                <div class="chat-user-name" id="chatUserName">Loading...</div>
+                <div class="chat-user-id" id="chatUserId">ID: Loading...</div>
+            </div>
+        </div>
+
+        <!-- Messages Section -->
+        <div class="messages-section" id="messagesSection"></div>
+
+        <!-- Message Input Section -->
+        <div class="message-input-section">
+            <div class="attach-btn" onclick="toggleFileModal()">
+                <i class="fas fa-paperclip"></i>
+            </div>
+            <input type="text" class="message-input" id="messageInput" placeholder="Type a message..." onkeypress="handleKeyPress(event)">
+            <div class="send-btn" onclick="sendMessage()">
+                <i class="fas fa-paper-plane"></i>
+            </div>
+        </div>
+
+        <!-- File Attachment Modal -->
+        <div class="file-modal" id="fileModal">
+            <div class="file-option" onclick="sendFile('image')">
+                <i class="fas fa-image"></i> Send Image
+            </div>
+            <div class="file-option" onclick="sendFile('video')">
+                <i class="fas fa-video"></i> Send Video
+            </div>
+            <div class="file-option" onclick="sendFile('pdf')">
+                <i class="fas fa-file-pdf"></i> Send PDF
+            </div>
+            <div class="file-option" onclick="sendFile('file')">
+                <i class="fas fa-file"></i> Send File
+            </div>
+        </div>
+    </div>
+
+    <script type="module">
+        import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
+        import { SUPABASE_CONFIG } from './config.js';
+
+        const supabase = createClient(SUPABASE_CONFIG.url, SUPABASE_CONFIG.anonKey);
+
+        // Get URL parameters
+        const urlParams = new URLSearchParams(window.location.search);
+        const chatId = urlParams.get('chat');
+        
+        let currentUserId = localStorage.getItem('chatify_user_id');
+        let otherUserId = null;
+
+        if (!currentUserId || !chatId) {
+            window.location.href = 'home.html';
+        }
+
+        // Load chat info
+        async function loadChatInfo() {
+            const { data: participants } = await supabase
+                .from('chat_participants')
+                .select('user_id, users!inner(username, display_id)')
+                .eq('chat_id', chatId)
+                .neq('user_id', currentUserId);
+
+            if (participants && participants.length > 0) {
+                otherUserId = participants[0].user_id;
+                document.getElementById('chatUserName').textContent = participants[0].users?.username || 'User';
+                document.getElementById('chatUserId').textContent = `ID: ${participants[0].users?.display_id || 'Unknown'}`;
+            }
+        }
+
+        // Load messages
+        async function loadMessages() {
+            const { data: messages, error } = await supabase
+                .from('messages')
+                .select('*')
+                .eq('chat_id', chatId)
+                .order('created_at', { ascending: true });
+
+            if (error) {
+                console.error('Error loading messages:', error);
+                return;
+            }
+
+            const messagesSection = document.getElementById('messagesSection');
+            messagesSection.innerHTML = '';
+
+            messages.forEach(msg => {
+                const messageDiv = document.createElement('div');
+                messageDiv.className = `message ${msg.sender_id === currentUserId ? 'own-message' : ''}`;
+
+                let contentHtml = '';
+
+                if (msg.file_url) {
+                    // File message
+                    if (msg.file_type === 'image') {
+                        contentHtml = `
+                            <div class="message-text">${msg.content || ''}</div>
+                            <div class="message-media" onclick="window.open('${msg.file_url}', '_blank')">
+                                <img src="${msg.file_url}" alt="Image">
+                            </div>
+                        `;
+                    } else if (msg.file_type === 'video') {
+                        contentHtml = `
+                            <div class="message-text">${msg.content || ''}</div>
+                            <div class="message-media">
+                                <video controls>
+                                    <source src="${msg.file_url}" type="video/mp4">
+                                </video>
+                            </div>
+                        `;
+                    } else {
+                        contentHtml = `
+                            <div class="message-text">${msg.content || ''}</div>
+                            <a href="${msg.file_url}" target="_blank" class="file-attachment">
+                                <i class="fas fa-download"></i>
+                                <span>Download ${msg.file_type || 'file'}</span>
+                            </a>
+                        `;
+                    }
+                } else {
+                    // Text message
+                    contentHtml = `<div class="message-text">${msg.content || ''}</div>`;
+                }
+
+                const time = new Date(msg.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+
+                messageDiv.innerHTML = `
+                    <div class="message-avatar">
+                        <i class="fas fa-user"></i>
+                    </div>
+                    <div class="message-content">
+                        ${contentHtml}
+                        <div class="message-time">${time}</div>
+                    </div>
+                `;
+
+                messagesSection.appendChild(messageDiv);
+            });
+
+            // Scroll to bottom
+            messagesSection.scrollTop = messagesSection.scrollHeight;
+        }
+
+        // Send message
+        window.sendMessage = async function() {
+            const input = document.getElementById('messageInput');
+            const content = input.value.trim();
+
+            if (!content) return;
+
+            const { error } = await supabase
+                .from('messages')
+                .insert([{
+                    chat_id: chatId,
+                    sender_id: currentUserId,
+                    content: content
+                }]);
+
+            if (!error) {
+                input.value = '';
+            }
+        };
+
+        window.handleKeyPress = function(e) {
+            if (e.key === 'Enter' && !e.shiftKey) {
+                e.preventDefault();
+                sendMessage();
+            }
+        };
+
+        // File handling
+        window.toggleFileModal = function() {
+            const modal = document.getElementById('fileModal');
+            modal.style.display = modal.style.display === 'block' ? 'none' : 'block';
+        };
+
+        // Close modal when clicking outside
+        document.addEventListener('click', function(event) {
+            const modal = document.getElementById('fileModal');
+            const btn = document.querySelector('.attach-btn');
+            if (!modal.contains(event.target) && !btn.contains(event.target)) {
+                modal.style.display = 'none';
+            }
+        });
+
+        window.sendFile = function(type) {
+            document.getElementById('fileModal').style.display = 'none';
+            
+            const input = document.createElement('input');
+            input.type = 'file';
+            
+            if (type === 'image') input.accept = 'image/*';
+            if (type === 'video') input.accept = 'video/*';
+            if (type === 'pdf') input.accept = '.pdf';
+            // For 'file' type, accept everything
+
+            input.onchange = async (e) => {
+                const file = e.target.files[0];
+                if (!file) return;
+
+                showNotification('Uploading file...', 'info');
+
+                // Upload to Supabase Storage
+                const filePath = `${chatId}/${Date.now()}_${file.name}`;
+                const { error } = await supabase.storage
+                    .from('chat-files')
+                    .upload(filePath, file);
+
+                if (error) {
+                    showNotification('Upload failed: ' + error.message, 'error');
+                    return;
+                }
+
+                const { data: urlData } = supabase.storage
+                    .from('chat-files')
+                    .getPublicUrl(filePath);
+
+                // Send message with file
+                await supabase
+                    .from('messages')
+                    .insert([{
+                        chat_id: chatId,
+                        sender_id: currentUserId,
+                        content: `Sent a ${type}`,
+                        file_url: urlData.publicUrl,
+                        file_type: type
+                    }]);
+
+                showNotification('File sent!', 'success');
+            };
+
+            input.click();
+        };
+
+        function showNotification(message, type = 'info') {
+            const notif = document.createElement('div');
+            notif.className = `notification notification-${type}`;
+            notif.textContent = message;
+            document.body.appendChild(notif);
+            setTimeout(() => notif.remove(), 3000);
+        }
+
+        // Initialize
+        loadChatInfo();
+        loadMessages();
+
+        // Subscribe to new messages
+        const subscription = supabase
+            .channel(`chat_${chatId}`)
+            .on('postgres_changes', { 
+                event: 'INSERT', 
+                schema: 'public', 
+                table: 'messages',
+                filter: `chat_id=eq.${chatId}`
+            }, () => {
+                loadMessages();
+            })
+            .subscribe();
+
+        // Clean up subscription on page unload
+        window.addEventListener('beforeunload', () => {
+            subscription.unsubscribe();
+        });
+
+        // Create storage bucket if needed
+        supabase.storage.createBucket('chat-files', {
+            public: true
+        }).catch(() => {}); // Ignore if already exists
+    </script>
+</body>
+</html>

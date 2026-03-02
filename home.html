@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Chatify - Chats</title>
+    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        /* Your existing styles - keep them exactly as they were */
+        .loading-screen {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: var(--bg-dark);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 9999;
+        }
+
+        .loading-spinner {
+            width: 50px;
+            height: 50px;
+            border: 4px solid rgba(0, 255, 0, 0.1);
+            border-radius: 50%;
+            border-top-color: var(--primary);
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body>
+    <!-- Loading Screen -->
+    <div class="loading-screen" id="loadingScreen">
+        <div class="loading-spinner"></div>
+    </div>
+
+    <div class="container" id="mainContent" style="display: none;">
+        <div class="header">
+            <h1>Chatify</h1>
+            <div class="user-badge">
+                <span class="user-id" id="displayId">Loading...</span>
+                <button class="copy-small" onclick="copyId()" title="Copy ID">
+                    <i class="fas fa-copy"></i>
+                </button>
+            </div>
+        </div>
+
+        <!-- Rest of your existing home.html content -->
+        <!-- Keep all your existing HTML exactly as it was -->
+        <div class="tabs">
+            <div class="tab active" onclick="switchChatType('chats')" id="chatsTab">Chats</div>
+            <div class="tab" onclick="switchChatType('groups')" id="groupsTab">Groups</div>
+        </div>
+
+        <div class="search-section" id="chatsSection">
+            <div class="search-box" id="searchBox">
+                <i class="fas fa-search"></i>
+                <input type="text" id="searchUser" placeholder="Enter 10-digit Chatify ID..." maxlength="10">
+            </div>
+        </div>
+
+        <div class="search-section" id="groupsSection" style="display: none;">
+            <button class="create-group-btn" onclick="showCreateGroupModal()">
+                <i class="fas fa-users"></i> Create New Group
+            </button>
+        </div>
+
+        <h3 class="section-title" id="chatsTitle">Recent Chats</h3>
+        <h3 class="section-title" id="groupsTitle" style="display: none;">Your Groups</h3>
+        
+        <div class="chat-list" id="chatsList">
+            <div class="empty-state" id="emptyChats">
+                <i class="fas fa-comments"></i>
+                <p>No chats yet</p>
+                <p style="font-size: 0.9rem; margin-top: 10px;">Search for someone to start chatting!</p>
+            </div>
+        </div>
+
+        <div class="chat-list" id="groupsList" style="display: none;">
+            <div class="empty-state" id="emptyGroups">
+                <i class="fas fa-users"></i>
+                <p>No groups yet</p>
+                <p style="font-size: 0.9rem; margin-top: 10px;">Create a group to chat with multiple people!</p>
+            </div>
+        </div>
+
+        <button class="logout-btn" id="logoutBtn">
+            <i class="fas fa-sign-out-alt"></i> Logout
+        </button>
+    </div>
+
+    <!-- Group Creation Modal -->
+    <div class="modal" id="groupModal">
+        <!-- Keep your existing modal HTML -->
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>Create New Group</h3>
+                <button class="close-modal" onclick="hideCreateGroupModal()">&times;</button>
+            </div>
+            
+            <div class="input-group">
+                <label class="input-label">Group Name</label>
+                <input type="text" id="groupName" class="input-field" placeholder="Enter group name" maxlength="50">
+            </div>
+
+            <label class="input-label">Add Members (by Chatify ID)</label>
+            <div id="memberList">
+                <div class="member-input">
+                    <input type="text" class="member-field" placeholder="Enter 10-digit ID" maxlength="10">
+                    <button class="remove-member" style="display: none;">✕</button>
+                </div>
+            </div>
+
+            <button class="add-member-btn" onclick="addMemberField()">
+                <i class="fas fa-plus"></i> Add Another Member
+            </button>
+
+            <button class="create-group-submit" onclick="createGroup()">
+                Create Group
+            </button>
+        </div>
+    </div>
+
+    <script type="module">
+        import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
+        
+        const SUPABASE_CONFIG = {
+            url: 'https://bylbavmszwkyjabemgww.supabase.co',
+            anonKey: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImJ5bGJhdm1zendreWphYmVtZ3d3Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzI0NzYwMjcsImV4cCI6MjA4ODA1MjAyN30.DVJuK5Ue--oW-IN22bDfzmnw32n0QRCTRMDBMfqKhG0'
+        };
+
+        const supabase = createClient(SUPABASE_CONFIG.url, SUPABASE_CONFIG.anonKey);
+
+        // Show loading screen
+        const loadingScreen = document.getElementById('loadingScreen');
+        const mainContent = document.getElementById('mainContent');
+
+        // Check authentication FIRST before anything else
+        async function checkAuth() {
+            try {
+                // Get current session
+                const { data: { session }, error } = await supabase.auth.getSession();
+                
+                if (error) throw error;
+
+                if (!session) {
+                    // No session, redirect to login
+                    window.location.href = 'index.html';
+                    return;
+                }
+
+                // User is authenticated, get their profile
+                const { data: profile, error: profileError } = await supabase
+                    .from('users')
+                    .select('display_id, username')
+                    .eq('id', session.user.id)
+                    .single();
+
+                if (profileError || !profile) {
+                    console.error('Profile error:', profileError);
+                    // If profile doesn't exist, sign out and redirect
+                    await supabase.auth.signOut();
+                    window.location.href = 'index.html';
+                    return;
+                }
+
+                // Store user info
+                localStorage.setItem('chatify_user_id', session.user.id);
+                localStorage.setItem('chatify_display_id', profile.display_id);
+                localStorage.setItem('chatify_username', profile.username);
+
+                // Update UI
+                document.getElementById('displayId').textContent = profile.display_id;
+
+                // Hide loading screen, show main content
+                loadingScreen.style.display = 'none';
+                mainContent.style.display = 'block';
+
+                // Load initial data
+                loadChats();
+
+            } catch (error) {
+                console.error('Auth check error:', error);
+                // On error, redirect to login to be safe
+                window.location.href = 'index.html';
+            }
+        }
+
+        // Run auth check immediately
+        checkAuth();
+
+        // Also check when tab becomes visible (for when user returns after verifying email)
+        document.addEventListener('visibilitychange', () => {
+            if (!document.hidden) {
+                checkAuth();
+            }
+        });
+
+        // Copy ID function
+        window.copyId = function() {
+            const id = document.getElementById('displayId').textContent;
+            navigator.clipboard.writeText(id);
+            showNotification('ID copied!', 'success');
+        };
+
+        // Logout function
+        document.getElementById('logoutBtn').addEventListener('click', async function() {
+            try {
+                await supabase.auth.signOut();
+                localStorage.clear();
+                window.location.href = 'index.html';
+            } catch (error) {
+                console.error('Logout error:', error);
+                showNotification('Error logging out', 'error');
+            }
+        });
+
+        function showNotification(message, type = 'info') {
+            const notif = document.createElement('div');
+            notif.className = `notification notification-${type}`;
+            notif.textContent = message;
+            document.body.appendChild(notif);
+            setTimeout(() => notif.remove(), 3000);
+        }
+
+        // Tab switching
+        window.switchChatType = function(type) {
+            // ... keep your existing tab switching code ...
+        };
+
+        // Search for users
+        document.getElementById('searchUser').addEventListener('keypress', async (e) => {
+            // ... keep your existing search code ...
+        });
+
+        // Load chats
+        async function loadChats() {
+            // ... keep your existing loadChats code ...
+        }
+
+        // Load groups
+        async function loadGroups() {
+            // ... keep your existing loadGroups code ...
+        }
+
+        // Group functions
+        window.showCreateGroupModal = function() {
+            // ... keep your existing group modal code ...
+        };
+
+        window.hideCreateGroupModal = function() {
+            // ... keep your existing hide modal code ...
+        };
+
+        window.addMemberField = function() {
+            // ... keep your existing add member code ...
+        };
+
+        window.createGroup = async function() {
+            // ... keep your existing create group code ...
+        };
+
+        // Subscribe to updates
+        const subscription = supabase
+            .channel('chats')
+            .on('postgres_changes', { 
+                event: '*', 
+                schema: 'public', 
+                table: 'messages' 
+            }, () => {
+                if (currentChatType === 'chats') loadChats();
+                else loadGroups();
+            })
+            .subscribe();
+
+        window.addEventListener('beforeunload', () => {
+            subscription.unsubscribe();
+        });
+    </script>
+</body>
+</html>

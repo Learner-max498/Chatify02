@@ -1,0 +1,923 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Chatify - Chats</title>
+    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            padding-bottom: 15px;
+            border-bottom: 1px solid var(--border);
+            background: var(--bg-dark);
+        }
+
+        .header h1 {
+            color: var(--primary);
+            font-size: 1.8rem;
+        }
+
+        .user-badge {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 30px;
+            padding: 8px 15px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .user-id {
+            font-family: monospace;
+            color: var(--primary);
+        }
+
+        .copy-small {
+            background: transparent;
+            border: none;
+            color: var(--text-muted);
+            cursor: pointer;
+        }
+
+        .tabs {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        .tab {
+            flex: 1;
+            text-align: center;
+            padding: 12px;
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 30px;
+            cursor: pointer;
+            transition: var(--transition);
+        }
+
+        .tab.active {
+            background: var(--primary);
+            color: black;
+            border-color: var(--primary);
+        }
+
+        .search-section {
+            margin-bottom: 20px;
+        }
+
+        .search-box {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 30px;
+            padding: 12px 20px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            transition: opacity 0.3s;
+        }
+
+        .search-box i {
+            color: var(--text-muted);
+        }
+
+        .search-box input {
+            background: transparent;
+            border: none;
+            color: var(--text);
+            width: 100%;
+            font-size: 1rem;
+        }
+
+        .search-box input:focus {
+            outline: none;
+        }
+
+        .search-box input::placeholder {
+            color: var(--text-dim);
+        }
+
+        .search-box.loading {
+            opacity: 0.7;
+            pointer-events: none;
+        }
+
+        .create-group-btn {
+            background: var(--bg-card);
+            border: 1px solid var(--primary);
+            color: var(--primary);
+            padding: 12px;
+            border-radius: 30px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            margin-top: 10px;
+            transition: var(--transition);
+        }
+
+        .create-group-btn:hover {
+            background: rgba(0,255,0,0.1);
+        }
+
+        .section-title {
+            color: var(--text-muted);
+            margin-bottom: 15px;
+            font-size: 0.9rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .chat-list {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            margin-bottom: 30px;
+        }
+
+        .chat-item {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 15px;
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .chat-item:hover {
+            border-color: var(--primary);
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.3);
+        }
+
+        .chat-avatar {
+            width: 50px;
+            height: 50px;
+            background: rgba(0,255,0,0.1);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: var(--primary);
+            font-size: 1.5rem;
+            border: 1px solid var(--border);
+        }
+
+        .group-avatar {
+            background: rgba(0,255,0,0.2);
+        }
+
+        .chat-info {
+            flex: 1;
+        }
+
+        .chat-name {
+            font-weight: bold;
+            margin-bottom: 5px;
+            color: var(--text);
+        }
+
+        .chat-type {
+            color: var(--text-muted);
+            font-size: 0.75rem;
+            margin-bottom: 3px;
+        }
+
+        .chat-preview {
+            color: var(--text-muted);
+            font-size: 0.85rem;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .chat-preview i {
+            color: var(--primary);
+            font-size: 0.7rem;
+        }
+
+        .chat-time {
+            color: var(--text-dim);
+            font-size: 0.7rem;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 60px 20px;
+            color: var(--text-dim);
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+        }
+
+        .empty-state i {
+            font-size: 4rem;
+            margin-bottom: 20px;
+            color: var(--primary);
+            opacity: 0.3;
+        }
+
+        .logout-btn {
+            background: transparent;
+            border: 1px solid var(--error);
+            color: var(--error);
+            padding: 10px 20px;
+            border-radius: 8px;
+            cursor: pointer;
+            margin-top: 20px;
+            width: 100%;
+            font-size: 1rem;
+            transition: var(--transition);
+        }
+
+        .logout-btn:hover {
+            background: var(--error);
+            color: white;
+        }
+
+        .notification {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            padding: 12px 20px;
+            border-radius: 8px;
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-left: 4px solid var(--primary);
+            color: var(--text);
+            animation: slideIn 0.3s ease;
+            z-index: 1000;
+            max-width: 350px;
+        }
+
+        @keyframes slideIn {
+            from {
+                transform: translateX(100%);
+                opacity: 0;
+            }
+            to {
+                transform: translateX(0);
+                opacity: 1;
+            }
+        }
+
+        .notification-success { border-left-color: var(--success); }
+        .notification-error { border-left-color: var(--error); }
+
+        /* Group Creation Modal */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0,0,0,0.8);
+            z-index: 1000;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .modal.active {
+            display: flex;
+        }
+
+        .modal-content {
+            background: var(--bg-card);
+            border: 2px solid var(--primary);
+            border-radius: 20px;
+            padding: 30px;
+            width: 90%;
+            max-width: 400px;
+            max-height: 80vh;
+            overflow-y: auto;
+        }
+
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+
+        .modal-header h3 {
+            color: var(--primary);
+        }
+
+        .close-modal {
+            background: transparent;
+            border: none;
+            color: var(--text-muted);
+            font-size: 1.5rem;
+            cursor: pointer;
+        }
+
+        .member-input {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 10px;
+        }
+
+        .member-field {
+            flex: 1;
+            padding: 10px;
+            background: var(--bg-darker);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            color: var(--text);
+        }
+
+        .remove-member {
+            background: rgba(255,68,68,0.1);
+            border: 1px solid var(--error);
+            color: var(--error);
+            width: 36px;
+            border-radius: 8px;
+            cursor: pointer;
+        }
+
+        .add-member-btn {
+            width: 100%;
+            background: transparent;
+            border: 1px dashed var(--border);
+            color: var(--primary);
+            padding: 10px;
+            border-radius: 8px;
+            cursor: pointer;
+            margin: 10px 0;
+        }
+
+        .create-group-submit {
+            background: var(--primary);
+            color: black;
+            border: none;
+            padding: 14px;
+            border-radius: 8px;
+            width: 100%;
+            font-weight: bold;
+            cursor: pointer;
+            margin-top: 20px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>Chatify</h1>
+            <div class="user-badge">
+                <span class="user-id" id="displayId">Loading...</span>
+                <button class="copy-small" onclick="copyId()" title="Copy ID">
+                    <i class="fas fa-copy"></i>
+                </button>
+            </div>
+        </div>
+
+        <!-- Chat Type Tabs -->
+        <div class="tabs">
+            <div class="tab active" onclick="switchChatType('chats')" id="chatsTab">Chats</div>
+            <div class="tab" onclick="switchChatType('groups')" id="groupsTab">Groups</div>
+        </div>
+
+        <!-- Search and Create Section -->
+        <div class="search-section" id="chatsSection">
+            <div class="search-box" id="searchBox">
+                <i class="fas fa-search"></i>
+                <input type="text" id="searchUser" placeholder="Enter 10-digit Chatify ID..." maxlength="10">
+            </div>
+        </div>
+
+        <div class="search-section" id="groupsSection" style="display: none;">
+            <button class="create-group-btn" onclick="showCreateGroupModal()">
+                <i class="fas fa-users"></i> Create New Group
+            </button>
+        </div>
+
+        <h3 class="section-title" id="chatsTitle">Recent Chats</h3>
+        <h3 class="section-title" id="groupsTitle" style="display: none;">Your Groups</h3>
+        
+        <div class="chat-list" id="chatsList">
+            <div class="empty-state" id="emptyChats">
+                <i class="fas fa-comments"></i>
+                <p>No chats yet</p>
+                <p style="font-size: 0.9rem; margin-top: 10px;">Search for someone to start chatting!</p>
+            </div>
+        </div>
+
+        <div class="chat-list" id="groupsList" style="display: none;">
+            <div class="empty-state" id="emptyGroups">
+                <i class="fas fa-users"></i>
+                <p>No groups yet</p>
+                <p style="font-size: 0.9rem; margin-top: 10px;">Create a group to chat with multiple people!</p>
+            </div>
+        </div>
+
+        <button class="logout-btn" id="logoutBtn">
+            <i class="fas fa-sign-out-alt"></i> Logout
+        </button>
+    </div>
+
+    <!-- Create Group Modal -->
+    <div class="modal" id="groupModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>Create New Group</h3>
+                <button class="close-modal" onclick="hideCreateGroupModal()">&times;</button>
+            </div>
+            
+            <div class="input-group">
+                <label class="input-label">Group Name</label>
+                <input type="text" id="groupName" class="input-field" placeholder="Enter group name" maxlength="50">
+            </div>
+
+            <label class="input-label">Add Members (by Chatify ID)</label>
+            <div id="memberList">
+                <div class="member-input">
+                    <input type="text" class="member-field" placeholder="Enter 10-digit ID" maxlength="10">
+                    <button class="remove-member" style="display: none;">✕</button>
+                </div>
+            </div>
+
+            <button class="add-member-btn" onclick="addMemberField()">
+                <i class="fas fa-plus"></i> Add Another Member
+            </button>
+
+            <button class="create-group-submit" onclick="createGroup()">
+                Create Group
+            </button>
+        </div>
+    </div>
+
+    <script type="module">
+        import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
+        
+        const SUPABASE_CONFIG = {
+            url: 'https://bylbavmszwkyjabemgww.supabase.co',
+            anonKey: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImJ5bGJhdm1zendreWphYmVtZ3d3Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzI0NzYwMjcsImV4cCI6MjA4ODA1MjAyN30.DVJuK5Ue--oW-IN22bDfzmnw32n0QRCTRMDBMfqKhG0'
+        };
+
+        const supabase = createClient(SUPABASE_CONFIG.url, SUPABASE_CONFIG.anonKey);
+
+        let currentUserId = localStorage.getItem('chatify_user_id');
+        let currentDisplayId = localStorage.getItem('chatify_display_id');
+        let currentUsername = localStorage.getItem('chatify_username');
+        let currentChatType = 'chats';
+
+        // Load user profile immediately
+        async function loadUserProfile() {
+            if (!currentUserId) {
+                const { data: { session } } = await supabase.auth.getSession();
+                if (session) {
+                    currentUserId = session.user.id;
+                    
+                    const { data: profile } = await supabase
+                        .from('users')
+                        .select('display_id, username')
+                        .eq('id', currentUserId)
+                        .single();
+                    
+                    if (profile) {
+                        currentDisplayId = profile.display_id;
+                        currentUsername = profile.username;
+                        localStorage.setItem('chatify_user_id', currentUserId);
+                        localStorage.setItem('chatify_display_id', profile.display_id);
+                        localStorage.setItem('chatify_username', profile.username);
+                    }
+                }
+            }
+
+            if (!currentUserId) {
+                window.location.href = 'index.html';
+                return;
+            }
+
+            document.getElementById('displayId').textContent = currentDisplayId || 'Loading...';
+        }
+
+        // Call this immediately
+        await loadUserProfile();
+
+        // Copy ID function
+        window.copyId = function() {
+            navigator.clipboard.writeText(currentDisplayId);
+            showNotification('ID copied!', 'success');
+        };
+
+        // Logout function - FIXED
+        document.getElementById('logoutBtn').addEventListener('click', async function() {
+            try {
+                await supabase.auth.signOut();
+                localStorage.clear();
+                window.location.href = 'index.html';
+            } catch (error) {
+                console.error('Logout error:', error);
+                showNotification('Error logging out', 'error');
+            }
+        });
+
+        function showNotification(message, type = 'info') {
+            const notif = document.createElement('div');
+            notif.className = `notification notification-${type}`;
+            notif.textContent = message;
+            document.body.appendChild(notif);
+            setTimeout(() => notif.remove(), 3000);
+        }
+
+        // Tab switching
+        window.switchChatType = function(type) {
+            currentChatType = type;
+            const chatsTab = document.getElementById('chatsTab');
+            const groupsTab = document.getElementById('groupsTab');
+            const chatsSection = document.getElementById('chatsSection');
+            const groupsSection = document.getElementById('groupsSection');
+            const chatsTitle = document.getElementById('chatsTitle');
+            const groupsTitle = document.getElementById('groupsTitle');
+            const chatsList = document.getElementById('chatsList');
+            const groupsList = document.getElementById('groupsList');
+
+            if (type === 'chats') {
+                chatsTab.classList.add('active');
+                groupsTab.classList.remove('active');
+                chatsSection.style.display = 'block';
+                groupsSection.style.display = 'none';
+                chatsTitle.style.display = 'block';
+                groupsTitle.style.display = 'none';
+                chatsList.style.display = 'block';
+                groupsList.style.display = 'none';
+                loadChats();
+            } else {
+                groupsTab.classList.add('active');
+                chatsTab.classList.remove('active');
+                groupsSection.style.display = 'block';
+                chatsSection.style.display = 'none';
+                groupsTitle.style.display = 'block';
+                chatsTitle.style.display = 'none';
+                groupsList.style.display = 'block';
+                chatsList.style.display = 'none';
+                loadGroups();
+            }
+        };
+
+        // Group Modal functions
+        window.showCreateGroupModal = function() {
+            document.getElementById('groupModal').classList.add('active');
+        };
+
+        window.hideCreateGroupModal = function() {
+            document.getElementById('groupModal').classList.remove('active');
+            document.getElementById('groupName').value = '';
+            document.getElementById('memberList').innerHTML = `
+                <div class="member-input">
+                    <input type="text" class="member-field" placeholder="Enter 10-digit ID" maxlength="10">
+                    <button class="remove-member" style="display: none;">✕</button>
+                </div>
+            `;
+        };
+
+        window.addMemberField = function() {
+            const memberList = document.getElementById('memberList');
+            const newField = document.createElement('div');
+            newField.className = 'member-input';
+            newField.innerHTML = `
+                <input type="text" class="member-field" placeholder="Enter 10-digit ID" maxlength="10">
+                <button class="remove-member" onclick="this.parentElement.remove()">✕</button>
+            `;
+            memberList.appendChild(newField);
+        };
+
+        window.createGroup = async function() {
+            const groupName = document.getElementById('groupName').value.trim();
+            const memberInputs = document.querySelectorAll('.member-field');
+            const memberIds = [];
+
+            for (let input of memberInputs) {
+                const id = input.value.trim();
+                if (id) memberIds.push(id);
+            }
+
+            if (!groupName) {
+                showNotification('Please enter a group name', 'error');
+                return;
+            }
+
+            if (memberIds.length === 0) {
+                showNotification('Please add at least one member', 'error');
+                return;
+            }
+
+            showNotification('Creating group...', 'info');
+
+            try {
+                // First, verify all member IDs exist
+                const { data: users, error: userError } = await supabase
+                    .from('users')
+                    .select('id')
+                    .in('display_id', memberIds);
+
+                if (userError) throw userError;
+
+                if (users.length !== memberIds.length) {
+                    showNotification('One or more member IDs not found', 'error');
+                    return;
+                }
+
+                // Create group chat
+                const { data: groupChat, error: chatError } = await supabase
+                    .from('chats')
+                    .insert([{ 
+                        is_group: true,
+                        group_name: groupName,
+                        created_by: currentUserId
+                    }])
+                    .select()
+                    .single();
+
+                if (chatError) throw chatError;
+
+                // Add creator to group
+                await supabase
+                    .from('chat_participants')
+                    .insert([{
+                        chat_id: groupChat.id,
+                        user_id: currentUserId,
+                        is_admin: true
+                    }]);
+
+                // Add members to group
+                for (let user of users) {
+                    await supabase
+                        .from('chat_participants')
+                        .insert([{
+                            chat_id: groupChat.id,
+                            user_id: user.id,
+                            is_admin: false
+                        }]);
+                }
+
+                showNotification('Group created successfully!', 'success');
+                hideCreateGroupModal();
+                loadGroups();
+
+            } catch (error) {
+                console.error('Group creation error:', error);
+                showNotification('Error creating group: ' + error.message, 'error');
+            }
+        };
+
+        // Search for users (existing functionality)
+        document.getElementById('searchUser').addEventListener('keypress', async (e) => {
+            if (e.key === 'Enter') {
+                const searchId = e.target.value.trim();
+                const searchBox = document.getElementById('searchBox');
+                
+                if (!searchId || searchId.length !== 10) {
+                    showNotification('Please enter a valid 10-digit ID', 'error');
+                    return;
+                }
+
+                searchBox.classList.add('loading');
+                
+                try {
+                    const { data: users, error } = await supabase
+                        .from('users')
+                        .select('*')
+                        .eq('display_id', searchId);
+
+                    if (error) throw error;
+
+                    if (!users || users.length === 0) {
+                        showNotification('User not found', 'error');
+                        return;
+                    }
+
+                    const foundUser = users[0];
+
+                    if (foundUser.id === currentUserId) {
+                        showNotification('This is your own ID!', 'warning');
+                        return;
+                    }
+
+                    // Check for existing chat
+                    const { data: myChats } = await supabase
+                        .from('chat_participants')
+                        .select('chat_id')
+                        .eq('user_id', currentUserId)
+                        .eq('is_group', false);
+
+                    let existingChatId = null;
+
+                    if (myChats && myChats.length > 0) {
+                        for (const chat of myChats) {
+                            const { data: participants } = await supabase
+                                .from('chat_participants')
+                                .select('user_id')
+                                .eq('chat_id', chat.chat_id)
+                                .eq('user_id', foundUser.id);
+
+                            if (participants && participants.length > 0) {
+                                existingChatId = chat.chat_id;
+                                break;
+                            }
+                        }
+                    }
+
+                    if (existingChatId) {
+                        window.location.href = `chat.html?chat=${existingChatId}`;
+                    } else {
+                        // Create new chat
+                        const { data: newChat, error: chatError } = await supabase
+                            .from('chats')
+                            .insert([{ is_group: false }])
+                            .select()
+                            .single();
+
+                        if (chatError) throw chatError;
+
+                        await supabase
+                            .from('chat_participants')
+                            .insert([
+                                { chat_id: newChat.id, user_id: currentUserId, is_admin: false },
+                                { chat_id: newChat.id, user_id: foundUser.id, is_admin: false }
+                            ]);
+
+                        window.location.href = `chat.html?chat=${newChat.id}`;
+                    }
+
+                } catch (error) {
+                    showNotification('Error: ' + error.message, 'error');
+                } finally {
+                    searchBox.classList.remove('loading');
+                    e.target.value = '';
+                }
+            }
+        });
+
+        // Load chats
+        async function loadChats() {
+            try {
+                const { data: myChats } = await supabase
+                    .from('chat_participants')
+                    .select('chat_id, chats!inner(is_group)')
+                    .eq('user_id', currentUserId)
+                    .eq('chats.is_group', false);
+
+                if (!myChats || myChats.length === 0) {
+                    document.getElementById('emptyChats').style.display = 'block';
+                    document.getElementById('chatsList').innerHTML = '';
+                    return;
+                }
+
+                document.getElementById('emptyChats').style.display = 'none';
+                
+                const chatIds = myChats.map(c => c.chat_id);
+
+                const { data: participants } = await supabase
+                    .from('chat_participants')
+                    .select(`
+                        chat_id,
+                        user_id,
+                        users!inner (
+                            username,
+                            display_id
+                        )
+                    `)
+                    .in('chat_id', chatIds)
+                    .neq('user_id', currentUserId);
+
+                if (!participants || participants.length === 0) return;
+
+                const chatList = document.getElementById('chatsList');
+                chatList.innerHTML = '';
+
+                for (const p of participants) {
+                    const { data: lastMessage } = await supabase
+                        .from('messages')
+                        .select('content, created_at, file_type')
+                        .eq('chat_id', p.chat_id)
+                        .order('created_at', { ascending: false })
+                        .limit(1)
+                        .maybeSingle();
+
+                    let preview = 'No messages yet';
+                    if (lastMessage) {
+                        if (lastMessage.file_type === 'image') preview = '📷 Image';
+                        else if (lastMessage.file_type === 'video') preview = '🎥 Video';
+                        else if (lastMessage.file_type === 'pdf') preview = '📄 PDF';
+                        else preview = lastMessage.content?.substring(0, 30) + (lastMessage.content?.length > 30 ? '...' : '');
+                    }
+
+                    const chatItem = document.createElement('div');
+                    chatItem.className = 'chat-item';
+                    chatItem.onclick = () => window.location.href = `chat.html?chat=${p.chat_id}`;
+                    chatItem.innerHTML = `
+                        <div class="chat-avatar">
+                            <i class="fas fa-user"></i>
+                        </div>
+                        <div class="chat-info">
+                            <div class="chat-name">${p.users?.username || 'User'}</div>
+                            <div class="chat-preview">
+                                <i class="fas fa-clock"></i>
+                                <span>${preview}</span>
+                            </div>
+                        </div>
+                    `;
+                    
+                    chatList.appendChild(chatItem);
+                }
+            } catch (error) {
+                console.error('Error loading chats:', error);
+            }
+        }
+
+        // Load groups
+        async function loadGroups() {
+            try {
+                const { data: myGroups } = await supabase
+                    .from('chat_participants')
+                    .select('chat_id, chats!inner(is_group, group_name)')
+                    .eq('user_id', currentUserId)
+                    .eq('chats.is_group', true);
+
+                if (!myGroups || myGroups.length === 0) {
+                    document.getElementById('emptyGroups').style.display = 'block';
+                    document.getElementById('groupsList').innerHTML = '';
+                    return;
+                }
+
+                document.getElementById('emptyGroups').style.display = 'none';
+                
+                const groupsList = document.getElementById('groupsList');
+                groupsList.innerHTML = '';
+
+                for (const group of myGroups) {
+                    const { data: lastMessage } = await supabase
+                        .from('messages')
+                        .select('content, created_at, file_type')
+                        .eq('chat_id', group.chat_id)
+                        .order('created_at', { ascending: false })
+                        .limit(1)
+                        .maybeSingle();
+
+                    const { count } = await supabase
+                        .from('chat_participants')
+                        .select('*', { count: 'exact', head: true })
+                        .eq('chat_id', group.chat_id);
+
+                    let preview = 'No messages yet';
+                    if (lastMessage) {
+                        if (lastMessage.file_type === 'image') preview = '📷 Image';
+                        else if (lastMessage.file_type === 'video') preview = '🎥 Video';
+                        else if (lastMessage.file_type === 'pdf') preview = '📄 PDF';
+                        else preview = lastMessage.content?.substring(0, 30) + (lastMessage.content?.length > 30 ? '...' : '');
+                    }
+
+                    const groupItem = document.createElement('div');
+                    groupItem.className = 'chat-item';
+                    groupItem.onclick = () => window.location.href = `group.html?chat=${group.chat_id}`;
+                    groupItem.innerHTML = `
+                        <div class="chat-avatar group-avatar">
+                            <i class="fas fa-users"></i>
+                        </div>
+                        <div class="chat-info">
+                            <div class="chat-name">${group.chats?.group_name || 'Unnamed Group'}</div>
+                            <div class="chat-type">${count || 0} members</div>
+                            <div class="chat-preview">
+                                <i class="fas fa-clock"></i>
+                                <span>${preview}</span>
+                            </div>
+                        </div>
+                    `;
+                    
+                    groupsList.appendChild(groupItem);
+                }
+            } catch (error) {
+                console.error('Error loading groups:', error);
+            }
+        }
+
+        // Initial load
+        loadChats();
+
+        // Subscribe to updates
+        supabase
+            .channel('chats')
+            .on('postgres_changes', { 
+                event: '*', 
+                schema: 'public', 
+                table: 'messages' 
+            }, () => {
+                if (currentChatType === 'chats') loadChats();
+                else loadGroups();
+            })
+            .subscribe();
+    </script>
+</body>
+</html>
